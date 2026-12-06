@@ -501,6 +501,17 @@
                         </td>
                         <td>__MSG_label_Max_chapters_per_epub__</td>
                     </tr>
+                    <tr id="imageDownloadConcurrency">
+                        <td>
+                            <select id="imageDownloadConcurrencyTag" aria-label="Image download concurrency">
+                                <option value="1">1 (Safest)</option>
+                                <option value="2" selected>2 (Balanced)</option>
+                                <option value="3">3 (Faster)</option>
+                                <option value="4">4 (Fastest)</option>
+                            </select>
+                        </td>
+                        <td>Image downloads at once (chapter requests remain sequential)</td>
+                    </tr>
                     <tr id="manualDelayPerChapter">
                         <td>
                             <input id="manualDelayPerChapterTag" type="number" name="manualDelayPerChapterTag" style="width: 61px;" inputmode="decimal">
