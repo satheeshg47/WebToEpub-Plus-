@@ -77,10 +77,10 @@ async function main() {
         popup.on("pageerror", error => console.error("Extension page error:", error.message));
         await popup.goto("chrome-extension://" + extensionId + "/popup.html?id=" + tabId);
         await popup.waitForFunction(() => {
-            const button = document.getElementById("packEpubButton");
-            const count = document.getElementById("spanChapterCount");
-            return button && count && count.textContent.trim() !== "";
-        }, { timeout: 90000 });
+            const parser = window.main && window.main.getCurrentParser();
+            return parser && parser.state && parser.state.webPages &&
+                parser.state.webPages.size > 0;
+        }, undefined, { timeout: 120000 });
 
         const parserName = await popup.evaluate(() => {
             const parser = window.main && window.main.getCurrentParser();
