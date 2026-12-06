@@ -2,6 +2,10 @@
 
 This workflow is for EPUB files that you own or are authorized to download. It does not crawl a web-novel chapter listing, extract page text, or bypass login, paywalls, CAPTCHAs, rate limits, or other access controls.
 
+## Enable the workflow first
+
+GitHub only offers a manually dispatched workflow after its workflow file exists on the repository's default branch. This implementation is currently on the draft feature branch and PR #1; it will appear in the Actions tab after the PR is reviewed and merged into the default branch. The PR is intentionally still draft because this workflow has not yet been tested with a real authorized EPUB URL.
+
 ## Run it from GitHub on Android
 
 1. Open the repository: https://github.com/satheeshg47/WebToEpub-Plus-
