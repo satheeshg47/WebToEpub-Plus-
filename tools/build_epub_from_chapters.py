@@ -13,6 +13,7 @@ import socket
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.robotparser
 import urllib.request
 import uuid
@@ -83,10 +84,15 @@ def fetch(url, limit=MAX_PAGE_BYTES):
 def check_robots(start_url):
     p = urllib.parse.urlparse(start_url)
     robots_url = urllib.parse.urlunparse((p.scheme, p.netloc, "/robots.txt", "", "", ""))
-    data, _ = fetch(robots_url, 1024 * 1024)
     parser = urllib.robotparser.RobotFileParser()
     parser.set_url(robots_url)
-    parser.parse(data.decode("utf-8", "replace").splitlines())
+    try:
+        data, _ = fetch(robots_url, 1024 * 1024)
+        parser.parse(data.decode("utf-8", "replace").splitlines())
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (404, 410):
+            raise
+        parser.parse(["User-agent: *", "Allow: /"])
     return parser
 
 
@@ -185,7 +191,7 @@ def build_epub(title, author, chapters, output):
             "".join(nav_items) + '</ol></nav></body></html>')
         epub.writestr("OEBPS/nav.xhtml", nav, compress_type=zipfile.ZIP_DEFLATED)
         opf = ('<?xml version="1.0" encoding="UTF-8"?>'
-            '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">'
+            '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" prefix="dcterms: http://purl.org/dc/terms/">'
             '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' +
             book_id + '</dc:identifier><dc:title>' + safe_title + '</dc:title><dc:creator>' +
             safe_author + '</dc:creator><dc:language>en</dc:language><meta property="dcterms:modified">2026-12-06T00:00:00Z</meta></metadata>'
