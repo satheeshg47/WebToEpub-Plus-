@@ -239,6 +239,7 @@ def main():
         node = select_one(soup, content_selector, "chapter content", required=True)
         chapter_title_node = soup.select_one("h1, h2")
         chapter_title = " ".join((chapter_title_node.get_text(" ", strip=True) if chapter_title_node else listed_title).split())[:500]
+        BASE_URL = final_url
         content = clean_content(node)
         if not content.strip():
             raise ValueError("Chapter content was empty; stopping rather than creating an incomplete EPUB.")
