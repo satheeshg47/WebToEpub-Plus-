@@ -1,86 +1,56 @@
-name: Build EPUB from authorized chapters
+name: Build EPUB with original WebToEpub parser
 
 on:
   workflow_dispatch:
     inputs:
       confirm_rights:
-        description: "I own this content or have permission to create a personal EPUB copy"
+        description: "I own this content or have permission to create this EPUB copy"
         required: true
         type: boolean
         default: false
-      listing_url:
-        description: "HTTPS URL of the book's table-of-contents page"
+      book_url:
+        description: "HTTPS URL of the book or its table-of-contents page"
         required: true
-        type: string
-      chapter_link_selector:
-        description: "CSS selector matching chapter links on the TOC page"
-        required: true
-        type: string
-      content_selector:
-        description: "CSS selector matching the readable chapter body"
-        required: true
-        type: string
-      next_toc_selector:
-        description: "Optional CSS selector matching the next TOC-page link"
-        required: false
-        type: string
-      book_title:
-        description: "Book title"
-        required: true
-        type: string
-      book_author:
-        description: "Author (optional)"
-        required: false
-        default: "Unknown"
-        type: string
-      output_name:
-        description: "Output filename without .epub"
-        required: false
-        default: "book"
-        type: string
-      delay_seconds:
-        description: "Delay between chapter requests (1–30 seconds)"
-        required: false
-        default: "2"
         type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: authorized-chapter-epub
+  group: original-webtoepub-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-epub:
+  build:
     if: ${{ inputs.confirm_rights }}
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 350
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
-
-      - name: Install HTML parser
-        run: python3 -m pip install --disable-pip-version-check beautifulsoup4 lxml
-
-      - name: Crawl permitted chapter pages and build EPUB
-        id: build
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+      - name: Run original WebToEpub extension in Chromium
         env:
-          LISTING_URL: ${{ inputs.listing_url }}
-          CHAPTER_LINK_SELECTOR: ${{ inputs.chapter_link_selector }}
-          CONTENT_SELECTOR: ${{ inputs.content_selector }}
-          NEXT_TOC_SELECTOR: ${{ inputs.next_toc_selector }}
-          BOOK_TITLE: ${{ inputs.book_title }}
-          BOOK_AUTHOR: ${{ inputs.book_author }}
-          OUTPUT_NAME: ${{ inputs.output_name }}
-          DELAY_SECONDS: ${{ inputs.delay_seconds }}
-        run: python3 tools/build_epub_from_chapters.py
-
-      - name: Upload EPUB artifact
+          BOOK_URL: ${{ inputs.book_url }}
+          OUTPUT_DIR: dist
+        run: xvfb-run -a node tools/run_webtoepub.js
+      - name: Upload EPUB
         uses: actions/upload-artifact@v4
         with:
-          name: chapter-epub
-          path: ${{ steps.build.outputs.file }}
+          name: webtoepub-book
+          path: dist/*.epub
           if-no-files-found: error
           retention-days: 7
 
