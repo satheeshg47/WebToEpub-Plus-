@@ -1,0 +1,63 @@
+name: Build EPUB with original WebToEpub parser
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_rights:
+        description: "I own this content or have permission to create this EPUB copy"
+        required: true
+        type: boolean
+        default: false
+      book_url:
+        description: "HTTPS URL of the book or its table-of-contents page"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: original-webtoepub-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ inputs.confirm_rights }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+      - name: Run original WebToEpub extension in Chromium
+        env:
+          BOOK_URL: ${{ inputs.book_url }}
+          OUTPUT_DIR: dist
+        run: xvfb-run -a node tools/run_webtoepub.js
+      - name: Upload EPUB
+        uses: actions/upload-artifact@v4
+        with:
+          name: webtoepub-book
+          path: dist/*.epub
+          if-no-files-found: error
+          retention-days: 7
+
+  require-confirmation:
+    if: ${{ !inputs.confirm_rights }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop without authorization confirmation
+        run: |
+          echo "::error::Confirm that you own or are authorized to copy the content."
+          exit 1

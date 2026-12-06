@@ -11,7 +11,8 @@
     "copyfiles": "^2.4.1",
     "eslint": "^8.0.0",
     "http-server": "^13.0.2",
-    "web-ext": "*"
+    "web-ext": "*",
+    "playwright": "^1.56.1"
   },
   "main": "popup.html",
   "directories": {
@@ -33,109 +34,318 @@
     "type": "git",
     "url": "git+https://github.com/dteviot/WebToEpub.git"
   },
-  "keywords": ["epub"],
+  "keywords": [
+    "epub"
+  ],
   "author": {
     "name": "David Teviotdale",
     "email": "dteviot@gmail.com"
   },
-  "contributors" : [
-    { "name": "AgatZan" },
-    { "name": "Alen Toma"},
-    { "name": "alethiophile"},
-    { "name": "Anartigone"},
-    { "name": "ARYAN-9099" },
-    { "name": "Ash-Cozey"},
-    { "name": "Asif Mahmood"},
-    { "name": "Aurimas Niekis"},
-    { "name": "baalthasar"},
-    { "name": "Bartuzen", "email": "git@bartuzen.dev" },
-    { "name": "basitcodeenv"},
-    { "name": "beebutler"},
-    { "name": "bendur"},
-    { "name": "Cavad" },
-    { "name": "Chris Abbey", "email": "cabbey@cabbey.net" },
-    { "name": "courli79"},
-    { "name": "crn0" },
-    { "name": "crybx"},
-    { "name": "Darthagnon"},
-    { "name": "David Siewert", "email": "david1gruppenplan@gmail.com" },
-    { "name": "Dimava"},
-    { "name": "dreamer2908"},
-    { "name": "fnx4"},
-    { "name": "Fox6935"},
-    { "name": "GallusMax"},
-    { "name": "gamebeaker"},
-    { "name": "Hogesyx"},
-    { "name": "ImmortalDreamer"},
-    { "name": "Jemeni11"},
-    { "name": "jhvanriper-rgb"},
-    { "name": "JimmXinu"},
-    { "name": "Joel Sunil" },
-    { "name": "johnpyp", "email": "johnpyp.dev@gmail.com" },
-    { "name": "jurassicplayer" },
-    { "name": "Justin Mott", "email": "justinmmott@gmail.com" },
-    { "name": "kerimmkirac", "email": "kerimmkirac@gmail.com" },
-    { "name": "Kiradien"},
-    { "name": "KitKat31337" },
-    { "name": "Kondeeza"},
-    { "name": "ktrin"},
-    { "name": "kuwoyuki", "email": "kuwoyuki.gh@cock.li" },
-    { "name": "Lej77"},
-    { "name": "Leone Jacob Sunil (ImLJS)"},
-    { "name": "luoojason"},
-    { "name": "ltmerletti"},
-    { "name": "ltsKbrc"},
-    { "name": "LucasFreitaslpf1"},
-    { "name": "maforn"},
-    { "name": "Markus Vieth"},
-    { "name": "MarTeezy" },
-    { "name": "Mathnerd314"},
-    { "name": "Matthew Song", "email": "matthewsong18@gmail.com"},
-    { "name": "MD Shabrez" },
-    { "name": "mddanish00"},
-    { "name": "meowmereo"},
-    { "name": "meson1271" },
-    { "name": "Michael Fox"},
-    { "name": "MineRobber9000" },
-    { "name": "minhngoc25a"},
-    { "name": "mobedoor" },
-    { "name": "Naheulf"},
-    { "name": "NamTH"},
-    { "name": "nandakishore2009"},
-    { "name": "nitramkh", "email": "nitramkh@gmail.com" },
-    { "name": "nothing0074", "email": "phong322010@proton.me" },
-    { "name": "nozwock"},
-    { "name": "Oleksii Taranenko"},
-    { "name": "Ori Avtalion"},
-    { "name": "patiorjunrick"},
-    { "name": "pavan3999"},
-    { "name": "perishableloc"},
-    { "name": "Peter Kaufman", "email": "PeterJamesKaufman@gmail.com" },
-    { "name": "phazei"},
-    { "name": "possibletoactual" },
-    { "name": "praschke"},
-    { "name": "professor1237"},
-    { "name": "rijff24" },
-    { "name": "rizkiv1"},
-    { "name": "s4daharu", "email": "s4daharu@gmail.com" },
-    { "name": "sakthi719" },
-    { "name": "senia-psm"},
-    { "name": "Sergii Pravdzivyi"},
-    { "name": "Sickan90"},
-    { "name": "snnsnn"},
-    { "name": "Synteresis"},
-    { "name": "thanhlouis"},
-    { "name": "Tom Goetz"},
-    { "name": "toshiya44"},
-    { "name": "Tyderion"},
-    { "name": "typhoon71"},
-    { "name": "Varun Patkar", "email": "varunpatkar501@gmail.com" },
-    { "name": "X-Xadro"},
-    { "name": "X2E4VXpZKv" },
-    { "name": "xRahul"},
-    { "name": "Yash Raj" },
-    { "name": "Yoanhg421"},
-    { "name": "Yomafil"}
+  "contributors": [
+    {
+      "name": "AgatZan"
+    },
+    {
+      "name": "Alen Toma"
+    },
+    {
+      "name": "alethiophile"
+    },
+    {
+      "name": "Anartigone"
+    },
+    {
+      "name": "ARYAN-9099"
+    },
+    {
+      "name": "Ash-Cozey"
+    },
+    {
+      "name": "Asif Mahmood"
+    },
+    {
+      "name": "Aurimas Niekis"
+    },
+    {
+      "name": "baalthasar"
+    },
+    {
+      "name": "Bartuzen",
+      "email": "git@bartuzen.dev"
+    },
+    {
+      "name": "basitcodeenv"
+    },
+    {
+      "name": "beebutler"
+    },
+    {
+      "name": "bendur"
+    },
+    {
+      "name": "Cavad"
+    },
+    {
+      "name": "Chris Abbey",
+      "email": "cabbey@cabbey.net"
+    },
+    {
+      "name": "courli79"
+    },
+    {
+      "name": "crn0"
+    },
+    {
+      "name": "crybx"
+    },
+    {
+      "name": "Darthagnon"
+    },
+    {
+      "name": "David Siewert",
+      "email": "david1gruppenplan@gmail.com"
+    },
+    {
+      "name": "Dimava"
+    },
+    {
+      "name": "dreamer2908"
+    },
+    {
+      "name": "fnx4"
+    },
+    {
+      "name": "Fox6935"
+    },
+    {
+      "name": "GallusMax"
+    },
+    {
+      "name": "gamebeaker"
+    },
+    {
+      "name": "Hogesyx"
+    },
+    {
+      "name": "ImmortalDreamer"
+    },
+    {
+      "name": "Jemeni11"
+    },
+    {
+      "name": "jhvanriper-rgb"
+    },
+    {
+      "name": "JimmXinu"
+    },
+    {
+      "name": "Joel Sunil"
+    },
+    {
+      "name": "johnpyp",
+      "email": "johnpyp.dev@gmail.com"
+    },
+    {
+      "name": "jurassicplayer"
+    },
+    {
+      "name": "Justin Mott",
+      "email": "justinmmott@gmail.com"
+    },
+    {
+      "name": "kerimmkirac",
+      "email": "kerimmkirac@gmail.com"
+    },
+    {
+      "name": "Kiradien"
+    },
+    {
+      "name": "KitKat31337"
+    },
+    {
+      "name": "Kondeeza"
+    },
+    {
+      "name": "ktrin"
+    },
+    {
+      "name": "kuwoyuki",
+      "email": "kuwoyuki.gh@cock.li"
+    },
+    {
+      "name": "Lej77"
+    },
+    {
+      "name": "Leone Jacob Sunil (ImLJS)"
+    },
+    {
+      "name": "luoojason"
+    },
+    {
+      "name": "ltmerletti"
+    },
+    {
+      "name": "ltsKbrc"
+    },
+    {
+      "name": "LucasFreitaslpf1"
+    },
+    {
+      "name": "maforn"
+    },
+    {
+      "name": "Markus Vieth"
+    },
+    {
+      "name": "MarTeezy"
+    },
+    {
+      "name": "Mathnerd314"
+    },
+    {
+      "name": "Matthew Song",
+      "email": "matthewsong18@gmail.com"
+    },
+    {
+      "name": "MD Shabrez"
+    },
+    {
+      "name": "mddanish00"
+    },
+    {
+      "name": "meowmereo"
+    },
+    {
+      "name": "meson1271"
+    },
+    {
+      "name": "Michael Fox"
+    },
+    {
+      "name": "MineRobber9000"
+    },
+    {
+      "name": "minhngoc25a"
+    },
+    {
+      "name": "mobedoor"
+    },
+    {
+      "name": "Naheulf"
+    },
+    {
+      "name": "NamTH"
+    },
+    {
+      "name": "nandakishore2009"
+    },
+    {
+      "name": "nitramkh",
+      "email": "nitramkh@gmail.com"
+    },
+    {
+      "name": "nothing0074",
+      "email": "phong322010@proton.me"
+    },
+    {
+      "name": "nozwock"
+    },
+    {
+      "name": "Oleksii Taranenko"
+    },
+    {
+      "name": "Ori Avtalion"
+    },
+    {
+      "name": "patiorjunrick"
+    },
+    {
+      "name": "pavan3999"
+    },
+    {
+      "name": "perishableloc"
+    },
+    {
+      "name": "Peter Kaufman",
+      "email": "PeterJamesKaufman@gmail.com"
+    },
+    {
+      "name": "phazei"
+    },
+    {
+      "name": "possibletoactual"
+    },
+    {
+      "name": "praschke"
+    },
+    {
+      "name": "professor1237"
+    },
+    {
+      "name": "rijff24"
+    },
+    {
+      "name": "rizkiv1"
+    },
+    {
+      "name": "s4daharu",
+      "email": "s4daharu@gmail.com"
+    },
+    {
+      "name": "sakthi719"
+    },
+    {
+      "name": "senia-psm"
+    },
+    {
+      "name": "Sergii Pravdzivyi"
+    },
+    {
+      "name": "Sickan90"
+    },
+    {
+      "name": "snnsnn"
+    },
+    {
+      "name": "Synteresis"
+    },
+    {
+      "name": "thanhlouis"
+    },
+    {
+      "name": "Tom Goetz"
+    },
+    {
+      "name": "toshiya44"
+    },
+    {
+      "name": "Tyderion"
+    },
+    {
+      "name": "typhoon71"
+    },
+    {
+      "name": "Varun Patkar",
+      "email": "varunpatkar501@gmail.com"
+    },
+    {
+      "name": "X-Xadro"
+    },
+    {
+      "name": "X2E4VXpZKv"
+    },
+    {
+      "name": "xRahul"
+    },
+    {
+      "name": "Yash Raj"
+    },
+    {
+      "name": "Yoanhg421"
+    },
+    {
+      "name": "Yomafil"
+    }
   ],
   "license": "GPL-3.0-only",
   "bugs": {
