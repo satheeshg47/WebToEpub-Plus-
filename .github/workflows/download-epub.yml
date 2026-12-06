@@ -1,0 +1,44 @@
+name: Download authorized EPUB
+
+on:
+  workflow_dispatch:
+    inputs:
+      epub_url:
+        description: "Direct HTTPS URL to an EPUB file you own or are authorized to download"
+        required: true
+        type: string
+      output_name:
+        description: "Output filename without .epub (optional)"
+        required: false
+        default: "book"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: authorized-epub-download
+  cancel-in-progress: false
+
+jobs:
+  download-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download and validate EPUB
+        id: download
+        env:
+          EPUB_URL: ${{ inputs.epub_url }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: python3 tools/download_epub.py
+
+      - name: Upload EPUB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: epub-download
+          path: ${{ steps.download.outputs.file }}
+          if-no-files-found: error
+          retention-days: 7

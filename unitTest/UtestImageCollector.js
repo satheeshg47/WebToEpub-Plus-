@@ -3,6 +3,48 @@
 
 module("ImageCollector");
 
+QUnit.test("fetchImages uses configured bounded concurrency", async function (assert) {
+    let collector = new ImageCollector();
+    collector.userPreferences = {imageDownloadConcurrency: {value: "2"}};
+    collector.imagesToFetch = Array.from({length: 5}, () => ({queuedForFetch: false}));
+    let active = 0;
+    let peakActive = 0;
+    let fetched = 0;
+    collector.fetchImage = async function () {
+        ++active;
+        peakActive = Math.max(peakActive, active);
+        await new Promise(resolve => setTimeout(resolve, 5));
+        --active;
+        ++fetched;
+    };
+
+    await collector.fetchImages(() => {}, "https://example.com/story");
+
+    assert.equal(fetched, 5, "all queued images are fetched");
+    assert.equal(peakActive, 2, "the configured concurrency is respected");
+    assert.equal(collector.imagesToFetch.length, 0, "the completed queue is cleared");
+    assert.ok(collector.imageInfoList.length === 0, "the test does not require DOM or network access");
+});
+
+QUnit.test("fetchImages caps concurrency at four", async function (assert) {
+    let collector = new ImageCollector();
+    collector.userPreferences = {imageDownloadConcurrency: {value: "20"}};
+    collector.imagesToFetch = Array.from({length: 7}, () => ({queuedForFetch: false}));
+    let active = 0;
+    let peakActive = 0;
+    collector.fetchImage = async function () {
+        ++active;
+        peakActive = Math.max(peakActive, active);
+        await new Promise(resolve => setTimeout(resolve, 5));
+        --active;
+    };
+
+    await collector.fetchImages(() => {}, "https://example.com/story");
+
+    assert.equal(peakActive, 4, "concurrency is capped at four workers");
+});
+
+
 QUnit.test("ImageInfo.ctor", function (assert) {
     let imageInfo = new ImageInfo("http://www.baka-tsuki.org/WebToEpub.jpg", 0, null);
     assert.equal(imageInfo.wrappingUrl, "http://www.baka-tsuki.org/WebToEpub.jpg");

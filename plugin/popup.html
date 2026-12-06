@@ -501,6 +501,17 @@
                         </td>
                         <td>__MSG_label_Max_chapters_per_epub__</td>
                     </tr>
+                    <tr id="imageDownloadConcurrency">
+                        <td>
+                            <select id="imageDownloadConcurrencyTag" aria-label="Image download concurrency">
+                                <option value="1">1 (Safest)</option>
+                                <option value="2" selected>2 (Balanced)</option>
+                                <option value="3">3 (Faster)</option>
+                                <option value="4">4 (Fastest)</option>
+                            </select>
+                        </td>
+                        <td>Image downloads at once (chapter requests remain sequential)</td>
+                    </tr>
                     <tr id="manualDelayPerChapter">
                         <td>
                             <input id="manualDelayPerChapterTag" type="number" name="manualDelayPerChapterTag" style="width: 61px;" inputmode="decimal">
@@ -591,6 +602,7 @@
             <button id="applyChangesButton" hidden="true">__MSG_button_Apply_Changes__</button>
             <p id="editURLsHint" class="i18n" hidden="true">__MSG_label_Edit_URLs_Hint__</p>
             <div id="findingChapterUrlsMessageRow" class="i18n warning">__MSG_Searching_For_URLs_Please_Wait__</div>
+            <button id="resumeSavedDownloadButton" hidden="true">Resume saved download</button>
             <table id="chapterUrlsTable" class="chapterlist">
                 <tr>
                     <th align="left">__MSG_column_Include__</th>
@@ -639,6 +651,7 @@
         <script src="js/DefaultParserUI.js"></script>
         <script src="js/ProgressBar.js"></script>
         <script src="js/Parser.js"></script>
+        <script src="js/DownloadCheckpoint.js"></script>
         <script src="js/Library.js"></script>
         <script src="js/ChapterTabLoading.js"></script>
         <script src="js/ChapterTabBrowserAdapters.js"></script>

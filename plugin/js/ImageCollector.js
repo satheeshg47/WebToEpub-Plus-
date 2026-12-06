@@ -101,12 +101,34 @@ class ImageCollector {
     }
 
     async fetchImages(progressIndicator, parentPageUrl) {
-        for (let imageInfo of this.imagesToFetch) {
-            if (!imageInfo.queuedForFetch) {
-                imageInfo.queuedForFetch = true;
+        // Image requests are independent, unlike chapter requests. Keep the pool
+        // deliberately small and configurable to reduce total download time without
+        // creating an unbounded burst of requests against a site's image host.
+        let requestedConcurrency = parseInt(this.userPreferences?.imageDownloadConcurrency?.value, 10);
+        if (isNaN(requestedConcurrency)) {
+            requestedConcurrency = 2;
+        }
+        let concurrency = Math.max(1, Math.min(4, requestedConcurrency));
+        let nextImageIndex = 0;
+        let images = this.imagesToFetch.filter(imageInfo => {
+            if (imageInfo.queuedForFetch) {
+                return false;
+            }
+            imageInfo.queuedForFetch = true;
+            return true;
+        });
+
+        const fetchNextImage = async () => {
+            while (nextImageIndex < images.length) {
+                // Increment synchronously before awaiting so workers never fetch
+                // the same image.
+                let imageInfo = images[nextImageIndex++];
                 await this.fetchImage(imageInfo, progressIndicator, parentPageUrl);
             }
-        }
+        };
+
+        let workerCount = Math.min(concurrency, images.length);
+        await Promise.all(Array.from({length: workerCount}, () => fetchNextImage()));
         this.imagesToFetch = [];
     }
 

@@ -153,7 +153,9 @@ class Download {
         } finally {
             document.body.removeChild(link);
         }
-        cleanup();
+        // The browser may not have consumed the blob URL when click() returns.
+        // Keep it alive briefly so Firefox for Android can hand the download off.
+        setTimeout(cleanup, 60 * 1000);
     }
 
     static isAndroid(platformInfo) {
