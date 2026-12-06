@@ -101,8 +101,8 @@ async function main() {
         // Chrome may suggest a UUID or other temporary name for extension-created
         // Blob downloads. Prefer WebToEpub's detected book title instead.
         const safeTitle = detectedTitle
-            .replace(/[<>:"/\\|?*\\u0000-\\u001F]/g, " ")
-            .replace(/\\s+/g, " ")
+            .replace(/[<>:"/\\|?*\u0000-\u001F]/g, " ")
+            .replace(/\s+/g, " ")
             .replace(/[. ]+$/g, "")
             .trim()
             .slice(0, 180)
