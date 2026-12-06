@@ -90,16 +90,24 @@ async function main() {
             throw new Error("No built-in WebToEpub parser recognizes this site. The automatic workflow does not ask for CSS selectors.");
         }
         console.log("Detected built-in parser: " + parserName);
-        console.log("Detected title: " + await popup.locator("#titleInput").inputValue());
+        const detectedTitle = (await popup.locator("#titleInput").inputValue()).trim();
+        console.log("Detected title: " + detectedTitle);
         console.log("Detected chapter count: " + (await popup.locator("#spanChapterCount").textContent()).trim());
 
-        const errorText = popup.locator("#errorMessageText");
         const downloadPromise = popup.waitForEvent("download", { timeout: 330 * 60 * 1000 });
         await popup.locator("#packEpubButton").click();
         const download = await downloadPromise;
-        const proposed = download.suggestedFilename() || "webtoepub-book.epub";
-        const safe = proposed.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "webtoepub-book.epub";
-        const filename = safe.toLowerCase().endsWith(".epub") ? safe : safe + ".epub";
+
+        // Chrome may suggest a UUID or other temporary name for extension-created
+        // Blob downloads. Prefer WebToEpub's detected book title instead.
+        const safeTitle = detectedTitle
+            .replace(/[<>:"/\\|?*\\u0000-\\u001F]/g, " ")
+            .replace(/\\s+/g, " ")
+            .replace(/[. ]+$/g, "")
+            .trim()
+            .slice(0, 180)
+            .trim();
+        const filename = (safeTitle || "webtoepub-book") + ".epub";
         const outputPath = path.join(outputDir, filename);
         await download.saveAs(outputPath);
 
