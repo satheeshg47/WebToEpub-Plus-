@@ -605,18 +605,43 @@ class Parser {
 
         this.setUiToShowLoadingProgress(pagesToFetch.length);
 
-        this.imageCollector.reset();
-        this.imageCollector.setCoverImageUrl(CoverImageUI.getCoverImageUrl());
+        const resumeRequested = this.resumeRequested === true;
+        if (!resumeRequested) {
+            try {
+                await DownloadCheckpoint.clear(this.state.chapterListUrl);
+            } catch (error) {
+                ErrorLog.log(error);
+            }
+            this.imageCollector.reset();
+            this.imageCollector.setCoverImageUrl(CoverImageUI.getCoverImageUrl());
+        }
 
         await this.addParsersToPages(pagesToFetch);
+        if (resumeRequested) {
+            try {
+                const restored = await DownloadCheckpoint.restore(this, pagesToFetch);
+                if (restored === 0) {
+                    this.imageCollector.reset();
+                    this.imageCollector.setCoverImageUrl(CoverImageUI.getCoverImageUrl());
+                }
+            } catch (error) {
+                ErrorLog.log(error);
+                this.imageCollector.reset();
+                this.imageCollector.setCoverImageUrl(CoverImageUI.getCoverImageUrl());
+            }
+        }
+        this.resumeRequested = false;
+
+        const pendingPages = pagesToFetch.filter(webPage => !webPage.checkpointRestored);
+        pendingPages.forEach(webPage => delete webPage.rawDom);
         let index = 0;
         try
         {
-            let group = this.groupPagesToFetch(pagesToFetch, index);
+            let group = this.groupPagesToFetch(pendingPages, index);
             while (0 < group.length) {
                 await Promise.all(group.map(async (webPage) => this.fetchWebPageContent(webPage)));
                 index += group.length;
-                group = this.groupPagesToFetch(pagesToFetch, index);
+                group = this.groupPagesToFetch(pendingPages, index);
                 if (util.getSleepController().signal.aborted) {
                     break;
                 }
@@ -626,6 +651,9 @@ class Parser {
         {
             ErrorLog.log(err);
         }
+        this.lastFetchComplete = pagesToFetch.every(webPage =>
+            webPage.checkpointRestored || webPage.rawDom != null || webPage.error != null
+        );
     }
 
     async addParsersToPages(pagesToFetch) {
@@ -658,7 +686,12 @@ class Parser {
                     throw new Error(errorMsg);
                 }
             }
-            return pageParser.fetchImagesUsedInDocument(content, webPage);
+            await pageParser.fetchImagesUsedInDocument(content, webPage);
+            try {
+                await DownloadCheckpoint.savePage(pageParser, webPage);
+            } catch (checkpointError) {
+                ErrorLog.log(checkpointError);
+            }
         } catch (error) {
             if (this.userPreferences.skipChaptersThatFailFetch.value) {
                 ErrorLog.log(error);
