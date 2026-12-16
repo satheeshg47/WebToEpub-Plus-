@@ -13,6 +13,15 @@ class ComixLiParser extends Parser {
     }
 
     async getChapterUrls(dom) {
+        let currentUrl = new URL(dom.baseURI);
+        if (/^\\/title\\/[^/]+\\/\\d+-chapter-/i.test(currentUrl.pathname) ||
+            /\\/(chapter|read|episode)\\//i.test(currentUrl.pathname)) {
+            return [{
+                sourceUrl: currentUrl.href,
+                title: this.findChapterTitle(dom) || "Chapter"
+            }];
+        }
+
         let chapters = [];
         let seen = new Set();
         const addChapter = (hrefValue, titleValue) => {
@@ -50,7 +59,7 @@ class ComixLiParser extends Parser {
         // Comix paginates long chapter lists. Read each rendered page in a
         // temporary tab so all chapter rows are collected, not just page one.
         if (globalThis.chrome?.tabs?.create && globalThis.chrome?.scripting?.executeScript &&
-            /\/title\//i.test(new URL(dom.baseURI).pathname)) {
+            /^\/title\/[^/]+\/?$/i.test(currentUrl.pathname)) {
             let tab = await chrome.tabs.create({ url: "about:blank", active: false });
             try {
                 const titleUrl = new URL(dom.baseURI);
@@ -66,7 +75,7 @@ class ComixLiParser extends Parser {
                         target: { tabId: tab.id },
                         func: async () => {
                             const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-                            const deadline = Date.now() + 25000;
+                            const deadline = Date.now() + 10000;
                             while (Date.now() < deadline) {
                                 const items = [...document.querySelectorAll(".mchap-item")];
                                 if (items.length > 0) {
