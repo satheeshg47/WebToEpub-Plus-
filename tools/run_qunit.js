@@ -40,6 +40,7 @@ async function main() {
         );
         await page.waitForFunction(
             () => window.__qunitResult !== undefined,
+            null,
             { timeout: 60000 }
         );
 
