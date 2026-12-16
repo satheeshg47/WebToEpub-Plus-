@@ -27,4 +27,8 @@ jobs:
         node-version: ${{ matrix.node-version }}
     - run: npm install
     - run: npm run lint
+    - name: Install Playwright Chromium
+      run: npx playwright install chromium
+    - name: Run Comix.li QUnit tests
+      run: node tools/run_qunit.js
 #    - run: npm run web-ext
