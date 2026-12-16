@@ -1,0 +1,74 @@
+name: Build Manga EPUB (Comix.li)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_rights:
+        description: "I own this content or have permission to create this EPUB copy"
+        required: true
+        type: boolean
+        default: false
+      manga_url:
+        description: "HTTPS Comix.li manga title or chapter URL"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comix-manga-epub-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ inputs.confirm_rights }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Validate Comix manga URL
+        env:
+          MANGA_URL: ${{ inputs.manga_url }}
+        run: |
+          node <<'NODE'
+          const url = new URL(process.env.MANGA_URL);
+          const allowedHosts = new Set(["comix.li", "www.comix.li", "comix.to", "www.comix.to", "comix.st", "www.comix.st", "comix.ws", "www.comix.ws"]);
+          if (url.protocol !== "https:" || !allowedHosts.has(url.hostname.toLowerCase()) || url.username || url.password) {
+            throw new Error("Enter a public HTTPS URL from comix.li, comix.to, comix.st, or comix.ws.");
+          }
+          NODE
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+      - name: Run WebToEpub Comix parser in Chromium
+        env:
+          BOOK_URL: ${{ inputs.manga_url }}
+          OUTPUT_DIR: dist
+        run: xvfb-run -a node tools/run_webtoepub.js
+      - name: Upload manga EPUB
+        uses: actions/upload-artifact@v4
+        with:
+          name: comix-manga-epub
+          path: dist/*.epub
+          if-no-files-found: error
+          retention-days: 7
+
+  require-confirmation:
+    if: ${{ !inputs.confirm_rights }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop without authorization confirmation
+        run: |
+          echo "::error::Confirm that you own or are authorized to copy the content."
+          exit 1
