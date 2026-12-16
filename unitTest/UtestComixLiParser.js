@@ -1,0 +1,55 @@
+"use strict";
+
+module("ComixLiParser");
+
+test("registers only the Comix.li host", function (assert) {
+    let parser = parserFactory.fetchByUrl("https://comix.li/title/0krjl-super-gene");
+    assert.ok(parser instanceof ComixLiParser);
+    assert.strictEqual(parserFactory.fetchByUrl("https://example.com/title/test"), null);
+});
+
+test("finds chapter links and preserves their page order", async function (assert) {
+    let dom = new DOMParser().parseFromString(
+        `<!doctype html><html><head><base href="https://comix.li/title/0krjl-super-gene"></head>
+        <body><div class="chapter-list">
+            <a href="/chapter/super-gene-chapter-1">Chapter 1</a>
+            <a href="/chapter/super-gene-chapter-2">Chapter 2</a>
+            <a href="/title/another-title">Another title</a>
+        </div></body></html>`,
+        "text/html"
+    );
+    let chapters = await new ComixLiParser().getChapterUrls(dom);
+    assert.equal(chapters.length, 2);
+    assert.equal(chapters[0].title, "Chapter 1");
+    assert.equal(chapters[0].sourceUrl, "https://comix.li/chapter/super-gene-chapter-1");
+    assert.equal(chapters[1].title, "Chapter 2");
+});
+
+test("supports a directly opened chapter page", async function (assert) {
+    let dom = new DOMParser().parseFromString(
+        `<!doctype html><html><head><base href="https://comix.li/chapter/super-gene-chapter-1"></head>
+        <body><h1>Super Gene Chapter 1</h1><div class="reader"></div></body></html>`,
+        "text/html"
+    );
+    let chapters = await new ComixLiParser().getChapterUrls(dom);
+    assert.equal(chapters.length, 1);
+    assert.equal(chapters[0].sourceUrl, "https://comix.li/chapter/super-gene-chapter-1");
+});
+
+test("extracts lazy-loaded manga pages in their original order", function (assert) {
+    let dom = new DOMParser().parseFromString(
+        `<!doctype html><html><head><base href="https://comix.li/chapter/super-gene-chapter-1"></head>
+        <body><div class="reading-content">
+            <img data-src="/images/page-01.jpg">
+            <img data-original="/images/page-02.jpg">
+            <img data-lazy-src="/images/page-03.jpg">
+        </div></body></html>`,
+        "text/html"
+    );
+    let content = new ComixLiParser().findContent(dom);
+    let images = [...content.querySelectorAll("img")];
+    assert.equal(images.length, 3);
+    assert.equal(images[0].src, "https://comix.li/images/page-01.jpg");
+    assert.equal(images[1].src, "https://comix.li/images/page-02.jpg");
+    assert.equal(images[2].src, "https://comix.li/images/page-03.jpg");
+});
