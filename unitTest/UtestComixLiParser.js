@@ -2,19 +2,22 @@
 
 module("ComixLiParser");
 
-test("registers only the Comix.li host", function (assert) {
+test("registers the Comix domain aliases without claiming unrelated hosts", function (assert) {
     let parser = parserFactory.fetchByUrl("https://comix.li/title/0krjl-super-gene");
     assert.ok(parser instanceof ComixLiParser);
+    assert.ok(parserFactory.fetchByUrl("https://comix.to/title/0krjl-super-gene") instanceof ComixLiParser);
+    assert.ok(parserFactory.fetchByUrl("https://comix.st/title/0krjl-super-gene") instanceof ComixLiParser);
+    assert.ok(parserFactory.fetchByUrl("https://comix.ws/title/0krjl-super-gene") instanceof ComixLiParser);
     assert.strictEqual(parserFactory.fetchByUrl("https://example.com/title/test"), null);
 });
 
-test("finds chapter links and preserves their page order", function (assert) {
+test("orders Comix chapters from oldest to newest", function (assert) {
     let done = assert.async();
     let dom = new DOMParser().parseFromString(
         `<!doctype html><html><head><base href="https://comix.li/title/0krjl-super-gene"></head>
         <body><div class="chapter-list">
-            <a href="/chapter/super-gene-chapter-1">Chapter 1</a>
             <a href="/chapter/super-gene-chapter-2">Chapter 2</a>
+            <a href="/chapter/super-gene-chapter-1">Chapter 1</a>
             <a href="/title/another-title">Another title</a>
         </div></body></html>`,
         "text/html"
