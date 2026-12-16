@@ -18,14 +18,14 @@ class ComixLiParser extends Parser {
         const addChapter = (hrefValue, titleValue) => {
             try {
                 let href = new URL(hrefValue, dom.baseURI);
-                if (!/^comix\\.(li|to|st|ws)$/i.test(href.hostname) || seen.has(href.href)) {
+                if (!/^comix\.(li|to|st|ws)$/i.test(href.hostname) || seen.has(href.href)) {
                     return false;
                 }
                 let title = (titleValue || "").trim();
                 if (!title) {
                     title = href.pathname.split("/").filter(Boolean).pop().replace(/[-_]/g, " ");
                 }
-                if (!/chapter|ch\\.?\\s*\\d|episode|ep\\.?\\s*\\d/i.test(title + " " + href.pathname)) {
+                if (!/chapter|ch\.?\s*\d|episode|ep\.?\s*\d/i.test(title + " " + href.pathname)) {
                     return false;
                 }
                 seen.add(href.href);
@@ -50,7 +50,7 @@ class ComixLiParser extends Parser {
         // Comix paginates long chapter lists. Read each rendered page in a
         // temporary tab so all chapter rows are collected, not just page one.
         if (globalThis.chrome?.tabs?.create && globalThis.chrome?.scripting?.executeScript &&
-            /\\/title\\//i.test(new URL(dom.baseURI).pathname)) {
+            /\/title\//i.test(new URL(dom.baseURI).pathname)) {
             let tab = await chrome.tabs.create({ url: "about:blank", active: false });
             try {
                 const titleUrl = new URL(dom.baseURI);
@@ -218,25 +218,7 @@ class ComixLiParser extends Parser {
 
         let tab = await chrome.tabs.create({ url: "about:blank", active: false });
         try {
-            await new Promise((resolve, reject) => {
-                let timeout = setTimeout(() => {
-                    chrome.tabs.onUpdated.removeListener(onUpdated);
-                    reject(new Error("Timed out while opening the Comix chapter."));
-                }, 90000);
-                let onUpdated = (tabId, changeInfo) => {
-                    if (tabId === tab.id && changeInfo.status === "complete") {
-                        clearTimeout(timeout);
-                        chrome.tabs.onUpdated.removeListener(onUpdated);
-                        resolve();
-                    }
-                };
-                chrome.tabs.onUpdated.addListener(onUpdated);
-                chrome.tabs.update(tab.id, { url }).catch(error => {
-                    clearTimeout(timeout);
-                    chrome.tabs.onUpdated.removeListener(onUpdated);
-                    reject(error);
-                });
-            });
+            await this.navigateComixTab(tab.id, url);
 
             let results = await chrome.scripting.executeScript({
                 target: { tabId: tab.id },
