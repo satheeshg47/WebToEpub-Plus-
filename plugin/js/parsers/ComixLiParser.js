@@ -14,8 +14,8 @@ class ComixLiParser extends Parser {
 
     async getChapterUrls(dom) {
         let currentUrl = new URL(dom.baseURI);
-        if (/^\\/title\\/[^/]+\\/\\d+-chapter-/i.test(currentUrl.pathname) ||
-            /\\/(chapter|read|episode)\\//i.test(currentUrl.pathname)) {
+        if (/^\/title\/[^/]+\/\d+-chapter-/i.test(currentUrl.pathname) ||
+            /\/(chapter|read|episode)\//i.test(currentUrl.pathname)) {
             return [{
                 sourceUrl: currentUrl.href,
                 title: this.findChapterTitle(dom) || "Chapter"
