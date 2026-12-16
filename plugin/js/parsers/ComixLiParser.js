@@ -247,7 +247,7 @@ class ComixLiParser extends Parser {
 
                     async function extractPage(pageNumber) {
                         const page = document.querySelector(
-                            pageSelector + '[data-page="' + pageNumber + '"]'
+                            pageSelector + "[data-page=\"" + pageNumber + "\"]"
                         );
                         if (!page) return null;
                         page.scrollIntoView({ behavior: "instant", block: "center" });
