@@ -64,7 +64,7 @@ class ComixLiParser extends Parser {
 
         // Comix paginates long chapter lists. Read each rendered page in a
         // temporary tab so all chapter rows are collected, not just page one.
-        if (chrome?.tabs?.create && chrome?.scripting?.executeScript &&
+        if (typeof chrome !== "undefined" && chrome.tabs?.create && chrome.scripting?.executeScript &&
             /^\/title\/[^/]+\/?$/i.test(currentUrl.pathname)) {
             let tab = await chrome.tabs.create({ url: "about:blank", active: false });
             try {
@@ -227,7 +227,7 @@ class ComixLiParser extends Parser {
         // Comix renders its reader pages with JavaScript. A plain fetch returns
         // the shell HTML, not the images, so render the chapter in an isolated
         // background tab and extract the visible page images from that tab.
-        if (!chrome?.tabs?.create || !chrome?.scripting?.executeScript) {
+        if (typeof chrome === "undefined" || !chrome.tabs?.create || !chrome.scripting?.executeScript) {
             throw new Error("Comix.li chapter extraction requires the WebToEpub browser extension context.");
         }
 
