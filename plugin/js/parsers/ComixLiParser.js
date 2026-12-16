@@ -27,7 +27,13 @@ class ComixLiParser extends Parser {
         const addChapter = (hrefValue, titleValue) => {
             try {
                 let href = new URL(hrefValue, dom.baseURI);
-                if (!/^comix\.(li|to|st|ws)$/i.test(href.hostname) || seen.has(href.href)) {
+                let host = href.hostname.replace(/^www\./i, "");
+                if (!/^comix\.(li|to|st|ws)$/i.test(host)) {
+                    return false;
+                }
+                let chapterId = href.pathname.match(/\/(\d+)-chapter-/i)?.[1];
+                let uniqueKey = chapterId || href.href;
+                if (seen.has(uniqueKey)) {
                     return false;
                 }
                 let title = (titleValue || "").trim();
@@ -37,7 +43,7 @@ class ComixLiParser extends Parser {
                 if (!/chapter|ch\.?\s*\d|episode|ep\.?\s*\d/i.test(title + " " + href.pathname)) {
                     return false;
                 }
-                seen.add(href.href);
+                seen.add(uniqueKey);
                 chapters.push({ sourceUrl: href.href, title: title });
                 return true;
             } catch (_) {
