@@ -46,7 +46,7 @@ test("finds Comix native chapter rows and title-route chapter URLs", function (a
     new ComixLiParser().getChapterUrls(dom).then(function (chapters) {
         assert.equal(chapters.length, 1);
         assert.equal(chapters[0].sourceUrl, "https://comix.li/title/0krjl-super-gene/5548133-chapter-34");
-        assert.ok(/Ch\\.?34|Super Gene/i.test(chapters[0].title));
+        assert.ok(chapters[0].title.includes("Ch.34") || chapters[0].title.includes("Super Gene"));
     }).catch(function (error) {
         assert.ok(false, error.message);
     }).finally(done);
