@@ -70,6 +70,20 @@ test("supports a directly opened chapter page", function (assert) {
     }).finally(done);
 });
 
+test("reads title and cover metadata from Comix initial data", function (assert) {
+    let dom = new DOMParser().parseFromString(
+        `<!doctype html><html><head>
+            <script id="initial-data" type="application/json">
+                {"queries":{"manga-detail":{"title":"Super Gene","poster":{"large":"https://cdn.comix.li/poster.jpg"}}}}
+            </script>
+        </head><body><h1>Fallback title</h1></body></html>`,
+        "text/html"
+    );
+    let parser = new ComixLiParser();
+    assert.equal(parser.extractTitleImpl(dom), "Super Gene");
+    assert.equal(parser.findCoverImageUrl(dom), "https://cdn.comix.li/poster.jpg");
+});
+
 test("extracts images from Comix rendered reader pages in order", function (assert) {
     let dom = new DOMParser().parseFromString(
         `<!doctype html><html><head><base href="https://comix.li/title/0krjl-super-gene/5548133-chapter-34"></head>
