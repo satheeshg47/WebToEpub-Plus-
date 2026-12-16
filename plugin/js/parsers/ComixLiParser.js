@@ -227,10 +227,9 @@ class ComixLiParser extends Parser {
         return content;
     }
 
-    async fetchChapter(url) {
-        // Comix renders its reader pages with JavaScript. A plain fetch returns
-        // the shell HTML, not the images, so render the chapter in an isolated
-        // background tab and extract the visible page images from that tab.
+async fetchChapter(url) {
+        // Comix uses a continuous vertical reader with progressively loaded images.
+        // Do not depend on a particular page wrapper or progress-counter selector.
         if (typeof chrome === "undefined" || !chrome.tabs?.create || !chrome.scripting?.executeScript) {
             throw new Error("Comix.li chapter extraction requires the WebToEpub browser extension context.");
         }
@@ -238,105 +237,121 @@ class ComixLiParser extends Parser {
         let tab = await chrome.tabs.create({ url: "about:blank", active: false });
         try {
             await this.navigateComixTab(tab.id, url);
-
             let results = await chrome.scripting.executeScript({
                 target: { tabId: tab.id },
                 func: async () => {
                     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-                    const pageSelector = ".rpage-page";
                     const started = Date.now();
-                    let pageCount = 0;
-                    while (Date.now() - started < 60000) {
-                        pageCount = document.querySelectorAll(pageSelector).length;
-                        if (pageCount > 0) break;
+                    const timeoutMs = 8 * 60 * 1000;
+                    const found = new Map();
+                    const absoluteTop = element => element.getBoundingClientRect().top + window.scrollY;
+                    const sourceOf = image =>
+                        image.getAttribute("data-src") ||
+                        image.getAttribute("data-original") ||
+                        image.getAttribute("data-lazy-src") ||
+                        image.getAttribute("data-url") ||
+                        image.currentSrc || image.src || "";
+
+                    function scanReader() {
+                        for (const image of document.images) {
+                            const width = image.naturalWidth || 0;
+                            const height = image.naturalHeight || 0;
+                            if (width < 180 || height < 180 || width * height < 90000) continue;
+                            const source = sourceOf(image);
+                            if (!source || source === "about:blank") continue;
+                            if (!found.has(source)) found.set(source, { source, top: absoluteTop(image) });
+                        }
+                        for (const canvas of document.querySelectorAll("canvas")) {
+                            if (canvas.width < 180 || canvas.height < 180 || canvas.width * canvas.height < 90000) continue;
+                            try {
+                                const data = canvas.toDataURL("image/jpeg", 0.92);
+                                if (data.length > 5000 && !found.has(data)) found.set(data, { source: data, top: absoluteTop(canvas) });
+                            } catch (_) { /* Cross-origin canvases cannot be exported. */ }
+                        }
+                        for (const element of document.querySelectorAll("body *")) {
+                            const rect = element.getBoundingClientRect();
+                            if (rect.width < 180 || rect.height < 180 || rect.width * rect.height < 90000) continue;
+                            const background = getComputedStyle(element).backgroundImage;
+                            const match = background && background.match(/^url\(["']?(.*?)["']?\)$/);
+                            if (match && match[1] && !found.has(match[1])) {
+                                found.set(match[1], { source: match[1], top: absoluteTop(element) });
+                            }
+                        }
+                    }
+
+                    const readyDeadline = Date.now() + 60000;
+                    while (Date.now() < readyDeadline) {
+                        scanReader();
+                        if (found.size > 0) break;
                         await sleep(500);
                     }
-                    if (pageCount === 0) {
-                        throw new Error("Comix reader pages did not appear. The chapter may be unavailable or require normal site access.");
-                    }
+                    if (found.size === 0) throw new Error("No manga page images appeared in the Comix reader.");
 
-                    async function extractPage(pageNumber) {
-                        const page = document.querySelector(
-                            pageSelector + "[data-page=\"" + pageNumber + "\"]"
-                        );
-                        if (!page) return null;
-                        page.scrollIntoView({ behavior: "instant", block: "center" });
-
-                        const deadline = Date.now() + 20000;
-                        while (Date.now() < deadline) {
-                            if (page.classList.contains("is-loading")) {
-                                await sleep(250);
-                                continue;
-                            }
-
-                            const canvas = page.querySelector("canvas");
-                            if (canvas && canvas.width > 10 && canvas.height > 10) {
-                                try {
-                                    const data = canvas.toDataURL("image/jpeg", 0.92);
-                                    if (data.length > 5000) return data;
-                                } catch (_) {
-                                    // Try the image element when the canvas is tainted.
-                                }
-                            }
-
-                            const img = page.querySelector("img");
-                            if (img && img.complete && img.naturalWidth > 10) {
-                                try {
-                                    const canvasCopy = document.createElement("canvas");
-                                    canvasCopy.width = img.naturalWidth;
-                                    canvasCopy.height = img.naturalHeight;
-                                    const context = canvasCopy.getContext("2d");
-                                    context.drawImage(img, 0, 0);
-                                    const data = canvasCopy.toDataURL("image/jpeg", 0.92);
-                                    if (data.length > 5000) return data;
-                                } catch (_) {
-                                    // A cross-origin image can taint the canvas.
-                                }
-
-                                if (!img.src.startsWith("blob:") && !img.src.startsWith("data:")) {
-                                    try {
-                                        const response = await fetch(img.src, { credentials: "include" });
-                                        if (response.ok) {
-                                            const blob = await response.blob();
-                                            const data = await new Promise((resolve, reject) => {
-                                                const reader = new FileReader();
-                                                reader.onload = () => resolve(reader.result);
-                                                reader.onerror = reject;
-                                                reader.readAsDataURL(blob);
-                                            });
-                                            if (typeof data === "string" && data.length > 5000) return data;
-                                        }
-                                    } catch (_) {
-                                        // Fall back to the source URL; WebToEpub will fetch it normally.
-                                    }
-                                    return img.src;
-                                }
-                            }
-                            await sleep(250);
+                    let stableBottomPasses = 0;
+                    let previousCount = -1;
+                    let previousHeight = -1;
+                    let iterations = 0;
+                    while (Date.now() - started < timeoutMs && iterations < 3000) {
+                        iterations++;
+                        scanReader();
+                        const scrolling = document.scrollingElement || document.documentElement;
+                        const height = Math.max(scrolling.scrollHeight, document.body?.scrollHeight || 0);
+                        const viewport = Math.max(window.innerHeight || 700, 500);
+                        const currentY = window.scrollY || scrolling.scrollTop || 0;
+                        const atBottom = currentY + viewport >= height - 8;
+                        if (atBottom) {
+                            await sleep(1400);
+                            scanReader();
+                            const nextHeight = Math.max(scrolling.scrollHeight, document.body?.scrollHeight || 0);
+                            if (found.size === previousCount && nextHeight === previousHeight) stableBottomPasses++;
+                            else stableBottomPasses = 0;
+                            previousCount = found.size;
+                            previousHeight = nextHeight;
+                            if (stableBottomPasses >= 5) break;
+                            window.scrollTo(0, nextHeight);
+                        } else {
+                            stableBottomPasses = 0;
+                            window.scrollTo(0, Math.min(currentY + Math.floor(viewport * 0.78), height));
+                            await sleep(650);
                         }
-                        return null;
                     }
+                    scanReader();
+                    if (Date.now() - started >= timeoutMs) throw new Error("Timed out waiting for progressively loaded Comix manga images.");
 
+                    const ordered = [...found.values()].sort((a, b) => a.top - b.top);
                     const images = [];
-                    const failedPages = [];
-                    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
-                        const image = await extractPage(pageNumber);
-                        if (image) images.push(image);
-                        else failedPages.push(pageNumber);
+                    for (const item of ordered) {
+                        let source = item.source;
+                        if (source.startsWith("blob:")) {
+                            try {
+                                const response = await fetch(source);
+                                if (!response.ok) throw new Error("Blob fetch failed");
+                                const blob = await response.blob();
+                                source = await new Promise((resolve, reject) => {
+                                    const reader = new FileReader();
+                                    reader.onload = () => resolve(reader.result);
+                                    reader.onerror = reject;
+                                    reader.readAsDataURL(blob);
+                                });
+                            } catch (_) {
+                                throw new Error("A temporary Comix image could not be saved before its reader tab closed.");
+                            }
+                        }
+                        if (source.startsWith("data:") || /^https?:\/\//i.test(source)) images.push(source);
                     }
-                    if (failedPages.length > 0) {
-                        throw new Error("Could not extract Comix reader pages: " + failedPages.join(", "));
-                    }
+                    if (images.length === 0) throw new Error("Comix reader yielded no usable manga images.");
                     return {
                         title: document.querySelector("h1")?.textContent?.trim() || document.title,
-                        images
+                        images,
+                        reachedBottom: stableBottomPasses >= 5
                     };
                 }
             });
 
             let extracted = results?.[0]?.result;
-            if (!extracted || !Array.isArray(extracted.images) || extracted.images.length === 0) {
-                throw new Error("Comix returned no readable chapter images.");
+            if (!extracted || !Array.isArray(extracted.images) || extracted.images.length < 2 || !extracted.reachedBottom) {
+                let count = extracted?.images?.length || 0;
+                throw new Error("Comix chapter extraction was incomplete (" + count + " usable images). Reader did not finish loading.");
             }
 
             let dom = new DOMParser().parseFromString("<!doctype html><html><head></head><body></body></html>", "text/html");
