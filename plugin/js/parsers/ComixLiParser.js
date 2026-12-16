@@ -55,6 +55,35 @@ class ComixLiParser extends Parser {
     }
 
     findContent(dom) {
+        let pages = [...dom.querySelectorAll(".rpage-page")];
+        if (pages.length > 0) {
+            let pageContent = dom.createElement("div");
+            pageContent.className = Parser.WEB_TO_EPUB_CLASS_NAME;
+            for (let page of pages) {
+                let image = page.querySelector("img");
+                if (image) {
+                    pageContent.appendChild(image);
+                    continue;
+                }
+                let canvas = page.querySelector("canvas");
+                if (canvas && canvas.width > 10 && canvas.height > 10) {
+                    try {
+                        let dataUrl = canvas.toDataURL("image/png");
+                        if (dataUrl && dataUrl.length > 20000) {
+                            let renderedImage = dom.createElement("img");
+                            renderedImage.src = dataUrl;
+                            pageContent.appendChild(renderedImage);
+                        }
+                    } catch (_) {
+                        // A cross-origin or non-rendered canvas cannot be exported.
+                    }
+                }
+            }
+            if (pageContent.querySelector("img")) {
+                return pageContent;
+            }
+        }
+
         let selectors = [
             ".reading-content", ".chapter-content", ".chapter-images",
             ".reader-container", ".reader-content", "#readerarea",
