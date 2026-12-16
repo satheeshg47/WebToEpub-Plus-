@@ -344,6 +344,11 @@ class ComixLiParser extends Parser {
             base.href = url;
             dom.head.appendChild(base);
             dom.title = extracted.title || "Comix chapter";
+            if (extracted.title) {
+                let heading = dom.createElement("h1");
+                heading.textContent = extracted.title;
+                dom.body.appendChild(heading);
+            }
             let content = dom.createElement("div");
             content.className = "reading-content";
             for (let source of extracted.images) {
