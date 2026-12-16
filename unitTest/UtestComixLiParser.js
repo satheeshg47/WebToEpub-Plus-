@@ -25,7 +25,7 @@ test("orders Comix chapters from oldest to newest", function (assert) {
     new ComixLiParser().getChapterUrls(dom).then(function (chapters) {
         assert.equal(chapters.length, 2);
         assert.equal(chapters[0].title, "Chapter 1");
-        assert.equal(chapters[0].sourceUrl, "https://comix.li/title/0krjl-super-gene/5548133-chapter-34");
+        assert.equal(chapters[0].sourceUrl, "https://comix.li/chapter/super-gene-chapter-1");
         assert.equal(chapters[1].title, "Chapter 2");
     }).catch(function (error) {
         assert.ok(false, error.message);
@@ -64,7 +64,7 @@ test("supports a directly opened chapter page", function (assert) {
     );
     new ComixLiParser().getChapterUrls(dom).then(function (chapters) {
         assert.equal(chapters.length, 1);
-        assert.equal(chapters[0].sourceUrl, "https://comix.li/chapter/super-gene-chapter-1");
+        assert.equal(chapters[0].sourceUrl, "https://comix.li/title/0krjl-super-gene/5548133-chapter-34");
     }).catch(function (error) {
         assert.ok(false, error.message);
     }).finally(done);
