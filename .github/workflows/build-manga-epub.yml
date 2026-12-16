@@ -55,6 +55,7 @@ jobs:
         env:
           BOOK_URL: ${{ inputs.manga_url }}
           OUTPUT_DIR: dist
+          MANGA_VALIDATION: "1"
         run: xvfb-run -a node tools/run_webtoepub.js
       - name: Upload manga EPUB
         uses: actions/upload-artifact@v4
