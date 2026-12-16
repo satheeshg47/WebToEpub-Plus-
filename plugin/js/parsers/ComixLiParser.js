@@ -14,6 +14,7 @@ class ComixLiParser extends Parser {
         let chapterLinks = [...dom.querySelectorAll(
             ".chapter-list a, .chapters a, .chapter-listing a, " +
             ".chapter-item a, li.chapter a, a.chapter-link, " +
+            ".mchap-item .mchap-row__primary, " +
             "a[href*='/chapter/'], a[href*='/chapters/'], " +
             "a[href*='/read/'], a[href*='chapter']"
         )];
