@@ -29,6 +29,29 @@ test("finds chapter links and preserves their page order", function (assert) {
     }).finally(done);
 });
 
+test("finds Comix native chapter rows and title-route chapter URLs", function (assert) {
+    let done = assert.async();
+    let dom = new DOMParser().parseFromString(
+        `<!doctype html><html><head><base href="https://comix.li/title/0krjl-super-gene"></head>
+        <body><ul>
+            <li class="mchap-item">
+                <a class="mchap-row__primary" href="/title/0krjl-super-gene/5548133-chapter-34">
+                    <span class="mchap-row__ch">Ch.34</span>
+                    <span class="mchap-row__title">Super Gene</span>
+                </a>
+            </li>
+        </ul></body></html>`,
+        "text/html"
+    );
+    new ComixLiParser().getChapterUrls(dom).then(function (chapters) {
+        assert.equal(chapters.length, 1);
+        assert.equal(chapters[0].sourceUrl, "https://comix.li/title/0krjl-super-gene/5548133-chapter-34");
+        assert.ok(/Ch\\.?34|Super Gene/i.test(chapters[0].title));
+    }).catch(function (error) {
+        assert.ok(false, error.message);
+    }).finally(done);
+});
+
 test("supports a directly opened chapter page", function (assert) {
     let done = assert.async();
     let dom = new DOMParser().parseFromString(
