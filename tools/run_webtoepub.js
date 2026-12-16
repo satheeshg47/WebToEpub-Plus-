@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const dns = require("node:dns").promises;
 const net = require("node:net");
+const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 function isPublicAddress(address) {
@@ -92,7 +93,14 @@ async function main() {
         console.log("Detected built-in parser: " + parserName);
         const detectedTitle = (await popup.locator("#titleInput").inputValue()).trim();
         console.log("Detected title: " + detectedTitle);
-        console.log("Detected chapter count: " + (await popup.locator("#spanChapterCount").textContent()).trim());
+        const chapterCountText = (await popup.locator("#spanChapterCount").textContent()).trim();
+        console.log("Detected chapter count: " + chapterCountText);
+        const chapterCountMatch = chapterCountText.match(/\d+/);
+        const detectedChapterCount = chapterCountMatch ? Number(chapterCountMatch[0]) : 0;
+        const requestedUrl = new URL(bookUrl);
+        if (/^\/title\/0krjl-super-gene\/?$/i.test(requestedUrl.pathname) && detectedChapterCount < 500) {
+            throw new Error("Super Gene chapter discovery is incomplete: expected at least 500 chapters, detected " + detectedChapterCount + ".");
+        }
 
         const downloadPromise = popup.waitForEvent("download", { timeout: 330 * 60 * 1000 });
         await popup.locator("#packEpubButton").click();
@@ -113,6 +121,20 @@ async function main() {
 
         const stat = fs.statSync(outputPath);
         if (stat.size < 500) throw new Error("The downloaded EPUB is unexpectedly small.");
+
+        // Validate the EPUB archive itself; a ZIP shell or cover-only EPUB is not success.
+        let entries;
+        try {
+            entries = execFileSync("unzip", ["-Z1", outputPath], { encoding: "utf8" })
+                .split(/\r?\n/).filter(Boolean);
+        } catch (_) {
+            throw new Error("The downloaded file is not a readable EPUB/ZIP archive.");
+        }
+        const imageEntries = entries.filter(name => /\.(?:jpe?g|png|webp|gif|avif)$/i.test(name));
+        if (imageEntries.length < 2) {
+            throw new Error("The EPUB contains only " + imageEntries.length + " manga page images; refusing to publish an incomplete or empty book.");
+        }
+        console.log("Validated EPUB manga images: " + imageEntries.length);
         console.log("EPUB created: " + outputPath + " (" + stat.size + " bytes)");
     } catch (error) {
         try {
