@@ -71,7 +71,9 @@ class ComixLiParser extends Parser {
             let tab = await chrome.tabs.create({ url: "about:blank", active: false });
             try {
                 const titleUrl = new URL(dom.baseURI);
-                for (let pageNumber = 1; pageNumber <= 100; pageNumber++) {
+                const firstPageAlreadyRead = chapters.length > 0;
+                const firstPageToRead = firstPageAlreadyRead ? 2 : 1;
+                for (let pageNumber = firstPageToRead; pageNumber <= 100; pageNumber++) {
                     let pageUrl = new URL(titleUrl.href);
                     if (pageNumber === 1) {
                         pageUrl.searchParams.delete("page");
