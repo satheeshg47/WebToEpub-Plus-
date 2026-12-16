@@ -227,7 +227,7 @@ class ComixLiParser extends Parser {
         return content;
     }
 
-async fetchChapter(url) {
+    async fetchChapter(url) {
         // Comix uses a continuous vertical reader with progressively loaded images.
         // Do not depend on a particular page wrapper or progress-counter selector.
         if (typeof chrome === "undefined" || !chrome.tabs?.create || !chrome.scripting?.executeScript) {
