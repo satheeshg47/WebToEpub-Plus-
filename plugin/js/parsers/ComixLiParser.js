@@ -1,7 +1,9 @@
 // Ai generated + GPT-6
 "use strict";
 
-parserFactory.register("comix.li", () => new ComixLiParser());
+for (let host of ["comix.li", "comix.to", "comix.st", "comix.ws"]) {
+    parserFactory.register(host, () => new ComixLiParser());
+}
 
 class ComixLiParser extends Parser {
     constructor() {
@@ -11,49 +13,123 @@ class ComixLiParser extends Parser {
     }
 
     async getChapterUrls(dom) {
-        let chapterLinks = [...dom.querySelectorAll(
+        let chapters = [];
+        let seen = new Set();
+        const addChapter = (hrefValue, titleValue) => {
+            try {
+                let href = new URL(hrefValue, dom.baseURI);
+                if (!/^comix\\.(li|to|st|ws)$/i.test(href.hostname) || seen.has(href.href)) {
+                    return false;
+                }
+                let title = (titleValue || "").trim();
+                if (!title) {
+                    title = href.pathname.split("/").filter(Boolean).pop().replace(/[-_]/g, " ");
+                }
+                if (!/chapter|ch\\.?\\s*\\d|episode|ep\\.?\\s*\\d/i.test(title + " " + href.pathname)) {
+                    return false;
+                }
+                seen.add(href.href);
+                chapters.push({ sourceUrl: href.href, title: title });
+                return true;
+            } catch (_) {
+                return false;
+            }
+        };
+
+        for (let link of dom.querySelectorAll(
             ".chapter-list a, .chapters a, .chapter-listing a, " +
             ".chapter-item a, li.chapter a, a.chapter-link, " +
             ".mchap-item .mchap-row__primary, " +
             "a[href*='/chapter/'], a[href*='/chapters/'], " +
             "a[href*='/read/'], a[href*='chapter']"
-        )];
+        )) {
+            addChapter(link.getAttribute("href"),
+                link.textContent || link.getAttribute("title") || "");
+        }
 
-        let chapters = [];
-        let seen = new Set();
-        for (let link of chapterLinks) {
-            let href;
+        // Comix paginates long chapter lists. Read each rendered page in a
+        // temporary tab so all chapter rows are collected, not just page one.
+        if (globalThis.chrome?.tabs?.create && globalThis.chrome?.scripting?.executeScript &&
+            /\\/title\\//i.test(new URL(dom.baseURI).pathname)) {
+            let tab = await chrome.tabs.create({ url: "about:blank", active: false });
             try {
-                href = new URL(link.getAttribute("href"), dom.baseURI);
-            } catch (_) {
-                continue;
+                const titleUrl = new URL(dom.baseURI);
+                for (let pageNumber = 1; pageNumber <= 100; pageNumber++) {
+                    let pageUrl = new URL(titleUrl.href);
+                    if (pageNumber === 1) {
+                        pageUrl.searchParams.delete("page");
+                    } else {
+                        pageUrl.searchParams.set("page", String(pageNumber));
+                    }
+                    await this.navigateComixTab(tab.id, pageUrl.href);
+                    let result = await chrome.scripting.executeScript({
+                        target: { tabId: tab.id },
+                        func: async () => {
+                            const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+                            const deadline = Date.now() + 25000;
+                            while (Date.now() < deadline) {
+                                const items = [...document.querySelectorAll(".mchap-item")];
+                                if (items.length > 0) {
+                                    return items.map(item => {
+                                        const link = item.querySelector(".mchap-row__primary");
+                                        if (!link) return null;
+                                        return {
+                                            href: link.href,
+                                            title: link.textContent || link.getAttribute("title") || ""
+                                        };
+                                    }).filter(Boolean);
+                                }
+                                await sleep(300);
+                            }
+                            return [];
+                        }
+                    });
+                    let rows = result?.[0]?.result || [];
+                    if (rows.length === 0) {
+                        if (pageNumber === 1 && chapters.length === 0) {
+                            throw new Error("Comix chapter list did not load. Check whether the title page is accessible in the browser.");
+                        }
+                        break;
+                    }
+                    let pageAdded = 0;
+                    for (let row of rows) {
+                        if (addChapter(row.href, row.title)) pageAdded++;
+                    }
+                    if (pageNumber > 1 && pageAdded === 0) {
+                        break;
+                    }
+                }
+            } finally {
+                await chrome.tabs.remove(tab.id).catch(() => {});
             }
-            if (href.hostname !== new URL(dom.baseURI).hostname ||
-                href.pathname === new URL(dom.baseURI).pathname ||
-                seen.has(href.href)) {
-                continue;
-            }
-            let title = (link.textContent || link.getAttribute("title") || "").trim();
-            if (!title) {
-                title = href.pathname.split("/").filter(Boolean).pop().replace(/[-_]/g, " ");
-            }
-            if (!/chapter|ch\.?\s*\d|episode|ep\.?\s*\d/i.test(title + " " + href.pathname)) {
-                continue;
-            }
-            seen.add(href.href);
-            chapters.push({ sourceUrl: href.href, title: title });
         }
 
-        // A chapter URL can also be supplied directly instead of the title page.
-        if (chapters.length === 0 && /chapter|read|episode/i.test(new URL(dom.baseURI).pathname)) {
-            chapters.push({
-                sourceUrl: dom.baseURI,
-                title: this.findChapterTitle(dom) || "Chapter"
-            });
-        }
+        // Comix presents newest chapters first; EPUB chapters should read oldest first.
+        chapters.reverse();
         return chapters;
     }
 
+    async navigateComixTab(tabId, url) {
+        return new Promise((resolve, reject) => {
+            let timeout = setTimeout(() => {
+                chrome.tabs.onUpdated.removeListener(onUpdated);
+                reject(new Error("Timed out while opening a Comix title or chapter page."));
+            }, 90000);
+            let onUpdated = (updatedTabId, changeInfo) => {
+                if (updatedTabId === tabId && changeInfo.status === "complete") {
+                    clearTimeout(timeout);
+                    chrome.tabs.onUpdated.removeListener(onUpdated);
+                    resolve();
+                }
+            };
+            chrome.tabs.onUpdated.addListener(onUpdated);
+            chrome.tabs.update(tabId, { url }).catch(error => {
+                clearTimeout(timeout);
+                chrome.tabs.onUpdated.removeListener(onUpdated);
+                reject(error);
+            });
+        });
+    }
     findContent(dom) {
         let pages = [...dom.querySelectorAll(".rpage-page")];
         if (pages.length > 0) {
