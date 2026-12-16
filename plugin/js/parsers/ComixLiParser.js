@@ -348,8 +348,28 @@ class ComixLiParser extends Parser {
         }
     }
 
+    findMangaDetail(dom) {
+        let initialData = dom.querySelector("script#initial-data");
+        if (!initialData) {
+            return null;
+        }
+        try {
+            let data = JSON.parse(initialData.textContent || "{}");
+            for (let [key, value] of Object.entries(data.queries || {})) {
+                if (key.includes("manga") && key.includes("detail") && value && typeof value === "object") {
+                    return value;
+                }
+            }
+        } catch (_) {
+            // Fall back to the visible title and cover if embedded data changes.
+        }
+        return null;
+    }
+
     extractTitleImpl(dom) {
-        return dom.querySelector("h1") ||
+        let detail = this.findMangaDetail(dom);
+        return detail?.title ||
+            dom.querySelector("h1") ||
             dom.querySelector("meta[property='og:title']")?.getAttribute("content") ||
             dom.title;
     }
@@ -362,6 +382,10 @@ class ComixLiParser extends Parser {
     }
 
     findCoverImageUrl(dom) {
+        let poster = this.findMangaDetail(dom)?.poster;
+        if (poster && typeof poster === "object" && (poster.large || poster.medium)) {
+            return poster.large || poster.medium;
+        }
         let cover = dom.querySelector(
             ".manga-cover img, .comic-cover img, .cover img, " +
             "img[alt*='cover' i]"
