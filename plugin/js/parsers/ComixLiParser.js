@@ -51,13 +51,15 @@ class ComixLiParser extends Parser {
             }
         };
 
-        for (let link of dom.querySelectorAll(
-            ".chapter-list a, .chapters a, .chapter-listing a, " +
-            ".chapter-item a, li.chapter a, a.chapter-link, " +
-            ".mchap-item .mchap-row__primary, " +
-            "a[href*='/chapter/'], a[href*='/chapters/'], " +
-            "a[href*='/read/'], a[href*='chapter']"
-        )) {
+        let nativeChapterLinks = [...dom.querySelectorAll(".mchap-item .mchap-row__primary")];
+        let chapterLinks = nativeChapterLinks.length > 0 ? nativeChapterLinks :
+            [...dom.querySelectorAll(
+                ".chapter-list a, .chapters a, .chapter-listing a, " +
+                ".chapter-item a, li.chapter a, a.chapter-link, " +
+                "a[href*='/chapter/'], a[href*='/chapters/'], " +
+                "a[href*='/read/'], a[href*='chapter']"
+            )];
+        for (let link of chapterLinks) {
             addChapter(link.getAttribute("href"),
                 link.textContent || link.getAttribute("title") || "");
         }
