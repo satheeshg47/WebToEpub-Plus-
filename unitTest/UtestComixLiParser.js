@@ -67,6 +67,22 @@ test("supports a directly opened chapter page", function (assert) {
     }).finally(done);
 });
 
+test("extracts images from Comix rendered reader pages in order", function (assert) {
+    let dom = new DOMParser().parseFromString(
+        `<!doctype html><html><head><base href="https://comix.li/title/0krjl-super-gene/5548133-chapter-34"></head>
+        <body>
+            <div class="rpage-page" data-page="1"><img src="/pages/1.webp"></div>
+            <div class="rpage-page" data-page="2"><img src="/pages/2.webp"></div>
+        </body></html>`,
+        "text/html"
+    );
+    let content = new ComixLiParser().findContent(dom);
+    let images = [...content.querySelectorAll("img")];
+    assert.equal(images.length, 2);
+    assert.equal(images[0].src, "https://comix.li/pages/1.webp");
+    assert.equal(images[1].src, "https://comix.li/pages/2.webp");
+});
+
 test("extracts lazy-loaded manga pages in their original order", function (assert) {
     let dom = new DOMParser().parseFromString(
         `<!doctype html><html><head><base href="https://comix.li/chapter/super-gene-chapter-1"></head>
